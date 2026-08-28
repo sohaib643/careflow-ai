@@ -36,13 +36,14 @@ export const setupAuth = (prisma: PrismaClient) => {
       }
 
       const token = jwt.sign(
-        { id: user.id, role: user.role, email: user.email },
+        { id: user.id, role: user.role, email: user.email, organizationId: user.organizationId },
         JWT_SECRET,
         { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
       );
 
       const userResponse = {
         id: user.id,
+        organizationId: user.organizationId,
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
@@ -78,6 +79,7 @@ export const setupAuth = (prisma: PrismaClient) => {
 
       const userResponse = {
         id: user.id,
+        organizationId: user.organizationId,
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,

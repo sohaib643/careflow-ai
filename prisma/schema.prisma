@@ -6,25 +6,60 @@ datasource db {
   provider  = "postgresql"
 }
 
-model User {
-  id           String      @id @default(uuid())
-  firstName    String
-  lastName     String
-  email        String      @unique
+model Organization {
+  id           String       @id @default(uuid())
+  name         String
+  email        String?
   phone        String?
-  passwordHash String
-  role         Role        @default(Receptionist)
-  departmentId String?
-  department   Department? @relation(fields: [departmentId], references: [id])
-  status       UserStatus  @default(Active)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  reports      Report[]
+  address      String?
+  logo         String?
+  status       OrgStatus    @default(Active)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  users          User[]
+  patients       Patient[]
+  doctors        Doctor[]
+  departments    Department[]
+  appointments   Appointment[]
+  medicalRecords MedicalRecord[]
+  prescriptions  Prescription[]
+  reports        Report[]
+  medicines      Medicine[]
+  labOrders      LabOrder[]
+  invoices       Invoice[]
+  payments       Payment[]
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+  subscriptions  Subscription[]
+}
+
+model User {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  firstName      String
+  lastName       String
+  email          String        @unique
+  phone          String?
+  passwordHash   String
+  role           Role          @default(Receptionist)
+  departmentId   String?
+  department     Department?   @relation(fields: [departmentId], references: [id])
+  status         UserStatus    @default(Active)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  reports        Report[]
+  auditLogs      AuditLog[]
+  notifications  Notification[]
 }
 
 model Patient {
-  id               String          @id @default(uuid())
-  patientId        String          @unique
+  id               String        @id @default(uuid())
+  organizationId   String?
+  organization     Organization? @relation(fields: [organizationId], references: [id])
+  patientId        String        @unique
   firstName        String
   lastName         String
   dateOfBirth      DateTime
@@ -35,48 +70,58 @@ model Patient {
   bloodGroup       String?
   emergencyContact String?
   emergencyPhone   String?
-  status           PatientStatus   @default(Active)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  status           PatientStatus @default(Active)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
   appointments     Appointment[]
   medicalRecords   MedicalRecord[]
   prescriptions    Prescription[]
+  labOrders        LabOrder[]
+  invoices         Invoice[]
 }
 
 model Doctor {
-  id              String          @id @default(uuid())
-  doctorId        String          @unique
+  id              String        @id @default(uuid())
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id])
+  doctorId        String        @unique
   firstName       String
   lastName        String
   specialty       String
   departmentId    String
-  department      Department      @relation(fields: [departmentId], references: [id])
+  department      Department    @relation(fields: [departmentId], references: [id])
   phone           String?
   email           String?
   experience      String?
   availability    String?
   consultationFee Float?
-  status          DoctorStatus    @default(Active)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  status          DoctorStatus  @default(Active)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
   appointments    Appointment[]
   medicalRecords  MedicalRecord[]
   prescriptions   Prescription[]
-  headsDepartment Department?     @relation("DepartmentHead")
+  labOrders       LabOrder[]
+  headsDepartment Department?   @relation("DepartmentHead")
 }
 
 model Department {
-  id             String          @id @default(uuid())
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
   name           String
   type           String
   description    String?
-  headDoctorId   String?         @unique
-  headDoctor     Doctor?         @relation("DepartmentHead", fields: [headDoctorId], references: [id])
+  headDoctorId   String?       @unique
+  headDoctor     Doctor?       @relation("DepartmentHead", fields: [headDoctorId], references: [id])
   phone          String?
   location       String?
-  status         DeptStatus      @default(Active)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  status         DeptStatus    @default(Active)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
   users          User[]
   doctors        Doctor[]
   appointments   Appointment[]
@@ -85,6 +130,8 @@ model Department {
 
 model Appointment {
   id              String            @id @default(uuid())
+  organizationId  String?
+  organization    Organization?     @relation(fields: [organizationId], references: [id])
   patientId       String
   patient         Patient           @relation(fields: [patientId], references: [id])
   doctorId        String
@@ -102,24 +149,29 @@ model Appointment {
 }
 
 model MedicalRecord {
-  id            String     @id @default(uuid())
-  patientId     String
-  patient       Patient    @relation(fields: [patientId], references: [id])
-  doctorId      String
-  doctor        Doctor     @relation(fields: [doctorId], references: [id])
-  departmentId  String
-  department    Department @relation(fields: [departmentId], references: [id])
-  recordType    String
-  diagnosis     String?
-  symptoms      String?
-  clinicalNotes String?
-  vitals        Json?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  doctorId       String
+  doctor         Doctor        @relation(fields: [doctorId], references: [id])
+  departmentId   String
+  department     Department    @relation(fields: [departmentId], references: [id])
+  recordType     String
+  diagnosis      String?
+  symptoms       String?
+  clinicalNotes  String?
+  vitals         Json?
+  attachments    Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
 
 model Prescription {
   id               String                 @id @default(uuid())
+  organizationId   String?
+  organization     Organization?          @relation(fields: [organizationId], references: [id])
   patientId        String
   patient          Patient                @relation(fields: [patientId], references: [id])
   doctorId         String
@@ -131,6 +183,7 @@ model Prescription {
   notes            String?
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
+
   medicines        PrescriptionMedicine[]
 }
 
@@ -146,15 +199,164 @@ model PrescriptionMedicine {
   instructions   String?
 }
 
+model Medicine {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  name           String
+  genericName    String?
+  category       String
+  manufacturer   String?
+  batchNumber    String?
+  expiryDate     DateTime?
+  stock          Int           @default(0)
+  minStock       Int           @default(10)
+  purchasePrice  Float?
+  sellingPrice   Float
+  status         MedicineStatus @default(Active)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  inventoryTransactions InventoryTransaction[]
+}
+
+model InventoryTransaction {
+  id              String        @id @default(uuid())
+  medicineId      String
+  medicine        Medicine      @relation(fields: [medicineId], references: [id])
+  type            TransactionType
+  quantity        Int
+  notes           String?
+  createdAt       DateTime      @default(now())
+}
+
+model LabOrder {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  doctorId       String
+  doctor         Doctor        @relation(fields: [doctorId], references: [id])
+  orderDate      DateTime      @default(now())
+  status         LabOrderStatus @default(Pending)
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  results        LabResult[]
+}
+
+model LabResult {
+  id             String        @id @default(uuid())
+  labOrderId     String
+  labOrder       LabOrder      @relation(fields: [labOrderId], references: [id])
+  testName       String
+  resultValue    String
+  referenceRange String?
+  unit           String?
+  status         LabResultStatus @default(Completed)
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  invoiceNumber  String        @unique
+  invoiceDate    DateTime      @default(now())
+  dueDate        DateTime?
+  subtotal       Float
+  tax            Float         @default(0)
+  discount       Float         @default(0)
+  total          Float
+  status         InvoiceStatus @default(Pending)
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  items          InvoiceItem[]
+  payments       Payment[]
+}
+
+model InvoiceItem {
+  id          String    @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id])
+  description String
+  quantity    Int       @default(1)
+  unitPrice   Float
+  total       Float
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  invoiceId      String
+  invoice        Invoice       @relation(fields: [invoiceId], references: [id])
+  paymentDate    DateTime      @default(now())
+  amount         Float
+  method         PaymentMethod
+  reference      String?
+  status         PaymentStatus @default(Completed)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
 model Report {
-  id          String       @id @default(uuid())
-  name        String
-  type        String
-  dateRange   String
-  generatedBy String
-  user        User         @relation(fields: [generatedBy], references: [id])
-  status      ReportStatus @default(Completed)
-  createdAt   DateTime     @default(now())
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  name           String
+  type           String
+  dateRange      String
+  generatedBy    String
+  user           User          @relation(fields: [generatedBy], references: [id])
+  status         ReportStatus  @default(Completed)
+  createdAt      DateTime      @default(now())
+}
+
+model AuditLog {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id])
+  action         String
+  entity         String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+}
+
+model Notification {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+  title          String
+  message        String
+  type           String
+  isRead         Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+}
+
+model Subscription {
+  id             String        @id @default(uuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  plan           String
+  status         SubStatus     @default(Active)
+  startDate      DateTime      @default(now())
+  endDate        DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
 
 enum Role {
@@ -162,7 +364,16 @@ enum Role {
   Doctor
   Nurse
   Receptionist
+  Pharmacist
+  LabTechnician
   Accountant
+  SuperAdmin
+}
+
+enum OrgStatus {
+  Active
+  Inactive
+  Suspended
 }
 
 enum UserStatus {
@@ -190,6 +401,9 @@ enum AppointmentStatus {
   Pending
   Completed
   Cancelled
+  NoShow
+  InProgress
+  Waiting
 }
 
 enum PrescriptionStatus {
@@ -202,4 +416,58 @@ enum ReportStatus {
   Pending
   Completed
   Failed
+}
+
+enum MedicineStatus {
+  Active
+  Inactive
+  Discontinued
+}
+
+enum TransactionType {
+  In
+  Out
+  Adjustment
+}
+
+enum LabOrderStatus {
+  Pending
+  Processing
+  Completed
+  Cancelled
+}
+
+enum LabResultStatus {
+  Pending
+  Completed
+  Abnormal
+}
+
+enum InvoiceStatus {
+  Pending
+  Paid
+  Partial
+  Cancelled
+  Refunded
+}
+
+enum PaymentMethod {
+  Cash
+  Card
+  BankTransfer
+  Online
+}
+
+enum PaymentStatus {
+  Pending
+  Completed
+  Failed
+  Refunded
+}
+
+enum SubStatus {
+  Active
+  Trial
+  Expired
+  Cancelled
 }

@@ -3,25 +3,39 @@ import cors from 'cors';
 import { setupAuth, requireAuth, requireRoles } from './auth';
 import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
-import { Pool } from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+import pharmacyRoutes from './routes/pharmacy';
+import laboratoryRoutes from './routes/laboratory';
+import billingRoutes from './routes/billing';
+import aiRoutes from './routes/ai';
+import { withTenant } from './middleware/tenant';
+import { auditLogger } from './middleware/audit';
+import { prisma } from './db';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config();
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
-
 const app = express();
 const PORT = process.env.PORT || 10000;
 
-// Middleware
+// Global middlewares
 app.use(cors());
 app.use(express.json());
 
+// API route global middleware
+app.use('/api', withTenant(prisma));
+app.use('/api', auditLogger(prisma));
+
 // Auth Routes
 app.use('/api/auth', setupAuth(prisma));
+
+// New Modules
+app.use('/api', pharmacyRoutes);
+app.use('/api', laboratoryRoutes);
+app.use('/api', billingRoutes);
+app.use('/api/ai', aiRoutes);
 
 // API Routes
 app.get('/api/health', (req, res) => {
@@ -39,105 +53,105 @@ const handleErr = (res: any) => (err: any) => {
 
 // Users
 app.get('/api/users', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.user.findMany().then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).user.findMany().then(r => res.json(r)).catch(handleErr(res));
 });
 
 // Patients
 app.get('/api/patients', requireAuth, async (req, res) => {
-    prisma.patient.findMany({ include: { appointments: { orderBy: { appointmentDate: 'desc' } } } }).then(r => res.json(r)).catch(handleErr(res));
+    ((req as any).prisma || prisma).patient.findMany({ include: { appointments: { orderBy: { appointmentDate: 'desc' } } } }).then(r => res.json(r)).catch(handleErr(res));
   });
 app.get('/api/patients/:id', requireAuth, async (req, res) => {
-  prisma.patient.findUnique({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).patient.findUnique({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.post('/api/patients', requireAuth, async (req, res): Promise<any> => {
   const data = req.body;
   if (!data.patientId || !data.firstName || !data.lastName || !data.dateOfBirth || !data.gender) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
-  prisma.patient.create({data}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).patient.create({data}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.put('/api/patients/:id', requireAuth, async (req, res) => {
-  prisma.patient.update({where: {id: req.params.id}, data: req.body}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).patient.update({where: {id: req.params.id}, data: req.body}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.delete('/api/patients/:id', requireAuth, async (req, res) => {
-  prisma.patient.delete({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).patient.delete({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
 });
 
 // Doctors
 app.get('/api/doctors', requireAuth, async (req, res) => {
-  prisma.doctor.findMany({include: {department: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).doctor.findMany({include: {department: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.get('/api/doctors/:id', requireAuth, async (req, res) => {
-  prisma.doctor.findUnique({where: {id: req.params.id}, include: {department: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).doctor.findUnique({where: {id: req.params.id}, include: {department: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.post('/api/doctors', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.doctor.create({data: req.body}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).doctor.create({data: req.body}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.put('/api/doctors/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.doctor.update({where: {id: req.params.id}, data: req.body}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).doctor.update({where: {id: req.params.id}, data: req.body}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.delete('/api/doctors/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.doctor.delete({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).doctor.delete({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
 });
 
 // Departments
 app.get('/api/departments', requireAuth, async (req, res) => {
-  prisma.department.findMany({ include: { doctors: true, headDoctor: true } }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).department.findMany({ include: { doctors: true, headDoctor: true } }).then(r => res.json(r)).catch(handleErr(res));
 });
 app.get('/api/departments/:id', requireAuth, async (req, res) => {
-  prisma.department.findUnique({ where: { id: req.params.id }, include: { doctors: true, headDoctor: true } }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).department.findUnique({ where: { id: req.params.id }, include: { doctors: true, headDoctor: true } }).then(r => res.json(r)).catch(handleErr(res));
 });
 app.post('/api/departments', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.department.create({ data: req.body }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).department.create({ data: req.body }).then(r => res.json(r)).catch(handleErr(res));
 });
 app.put('/api/departments/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.department.update({ where: { id: req.params.id }, data: req.body }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).department.update({ where: { id: req.params.id }, data: req.body }).then(r => res.json(r)).catch(handleErr(res));
 });
 app.delete('/api/departments/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.department.delete({ where: { id: req.params.id } }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).department.delete({ where: { id: req.params.id } }).then(r => res.json(r)).catch(handleErr(res));
 });
 
 // Appointments
 app.get('/api/appointments', requireAuth, async (req, res) => {
-  prisma.appointment.findMany({include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).appointment.findMany({include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.get('/api/appointments/:id', requireAuth, async (req, res) => {
-  prisma.appointment.findUnique({where: {id: req.params.id}, include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).appointment.findUnique({where: {id: req.params.id}, include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.post('/api/appointments', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.appointment.create({data: req.body}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).appointment.create({data: req.body}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.put('/api/appointments/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.appointment.update({where: {id: req.params.id}, data: req.body}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).appointment.update({where: {id: req.params.id}, data: req.body}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.delete('/api/appointments/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.appointment.delete({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).appointment.delete({where: {id: req.params.id}}).then(r => res.json(r)).catch(handleErr(res));
 });
 
 // Medical Records
 app.get('/api/medical-records', requireAuth, async (req, res) => {
-  prisma.medicalRecord.findMany({include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).medicalRecord.findMany({include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.get('/api/medical-records/:id', requireAuth, async (req, res) => {
-  prisma.medicalRecord.findUnique({where: {id: req.params.id}, include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).medicalRecord.findUnique({where: {id: req.params.id}, include: {patient: true, doctor: true, department: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 
 app.post('/api/medical-records', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.medicalRecord.create({ data: req.body }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).medicalRecord.create({ data: req.body }).then(r => res.json(r)).catch(handleErr(res));
 });
 app.put('/api/medical-records/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.medicalRecord.update({ where: { id: req.params.id }, data: req.body }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).medicalRecord.update({ where: { id: req.params.id }, data: req.body }).then(r => res.json(r)).catch(handleErr(res));
 });
 app.delete('/api/medical-records/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
-  prisma.medicalRecord.delete({ where: { id: req.params.id } }).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).medicalRecord.delete({ where: { id: req.params.id } }).then(r => res.json(r)).catch(handleErr(res));
 });
 
 // Prescriptions
 app.get('/api/prescriptions', requireAuth, async (req, res) => {
-  prisma.prescription.findMany({include: {patient: true, doctor: true, medicines: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).prescription.findMany({include: {patient: true, doctor: true, medicines: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 app.get('/api/prescriptions/:id', requireAuth, async (req, res) => {
-  prisma.prescription.findUnique({where: {id: req.params.id}, include: {patient: true, doctor: true, medicines: true}}).then(r => res.json(r)).catch(handleErr(res));
+  ((req as any).prisma || prisma).prescription.findUnique({where: {id: req.params.id}, include: {patient: true, doctor: true, medicines: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 
 app.post('/api/prescriptions', requireAuth, requireRoles(['Administrator']), async (req, res) => {
@@ -151,7 +165,7 @@ app.post('/api/prescriptions', requireAuth, requireRoles(['Administrator']), asy
     prescriptionData.validUntil = new Date(prescriptionData.validUntil);
   }
   
-  prisma.prescription.create({
+  ((req as any).prisma || prisma).prescription.create({
     data: {
       ...prescriptionData,
       medicines: {
@@ -174,11 +188,11 @@ app.put('/api/prescriptions/:id', requireAuth, requireRoles(['Administrator']), 
   // To update medicines, we typically delete old ones and recreate, or we update them if we have IDs.
   // Deleting and recreating is easiest.
   try {
-    await prisma.prescriptionMedicine.deleteMany({
+    await ((req as any).prisma || prisma).prescriptionMedicine.deleteMany({
       where: { prescriptionId: req.params.id }
     });
     
-    const updated = await prisma.prescription.update({
+    const updated = await ((req as any).prisma || prisma).prescription.update({
       where: { id: req.params.id },
       data: {
         ...prescriptionData,
@@ -196,10 +210,10 @@ app.put('/api/prescriptions/:id', requireAuth, requireRoles(['Administrator']), 
 
 app.delete('/api/prescriptions/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
   try {
-    await prisma.prescriptionMedicine.deleteMany({
+    await ((req as any).prisma || prisma).prescriptionMedicine.deleteMany({
       where: { prescriptionId: req.params.id }
     });
-    const deleted = await prisma.prescription.delete({
+    const deleted = await ((req as any).prisma || prisma).prescription.delete({
       where: { id: req.params.id }
     });
     res.json(deleted);
@@ -210,14 +224,14 @@ app.delete('/api/prescriptions/:id', requireAuth, requireRoles(['Administrator']
 
 // Reports
 app.get('/api/reports', requireAuth, async (req, res) => {
-    prisma.report.findMany({include: {user: true}}).then(r => res.json(r)).catch(handleErr(res));
+    ((req as any).prisma || prisma).report.findMany({include: {user: true}}).then(r => res.json(r)).catch(handleErr(res));
 });
 
 app.get('/api/reports/analytics', requireAuth, async (req, res) => {
   try {
-    const patients = await prisma.patient.findMany({ select: { createdAt: true } });
-    const appointments = await prisma.appointment.findMany({ include: { doctor: { select: { consultationFee: true } } } });
-    const prescriptions = await prisma.prescription.findMany({ select: { createdAt: true } });
+    const patients = await ((req as any).prisma || prisma).patient.findMany({ select: { createdAt: true } });
+    const appointments = await ((req as any).prisma || prisma).appointment.findMany({ include: { doctor: { select: { consultationFee: true } } } });
+    const prescriptions = await ((req as any).prisma || prisma).prescription.findMany({ select: { createdAt: true } });
 
     // Group by month
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -261,7 +275,7 @@ app.get('/api/reports/analytics', requireAuth, async (req, res) => {
 
 app.post('/api/reports', requireAuth, requireRoles(['Administrator']), async (req, res) => {
   try {
-    const report = await prisma.report.create({
+    const report = await ((req as any).prisma || prisma).report.create({
       data: {
         name: req.body.name,
         type: req.body.type,
@@ -279,7 +293,7 @@ app.post('/api/reports', requireAuth, requireRoles(['Administrator']), async (re
 
 app.delete('/api/reports/:id', requireAuth, requireRoles(['Administrator']), async (req, res) => {
   try {
-    const deleted = await prisma.report.delete({
+    const deleted = await ((req as any).prisma || prisma).report.delete({
       where: { id: req.params.id }
     });
     res.json(deleted);
@@ -290,36 +304,36 @@ app.delete('/api/reports/:id', requireAuth, requireRoles(['Administrator']), asy
 
 app.get('/api/dashboard', requireAuth, async (req, res) => {
   try {
-    const totalPatients = await prisma.patient.count();
-    const totalDoctors = await prisma.doctor.count();
-    const totalAppointments = await prisma.appointment.count();
-    const appointmentsWithDoctor = await prisma.appointment.findMany({ include: { doctor: { select: { consultationFee: true } } } });
+    const totalPatients = await ((req as any).prisma || prisma).patient.count();
+    const totalDoctors = await ((req as any).prisma || prisma).doctor.count();
+    const totalAppointments = await ((req as any).prisma || prisma).appointment.count();
+    const appointmentsWithDoctor = await ((req as any).prisma || prisma).appointment.findMany({ include: { doctor: { select: { consultationFee: true } } } });
     
     let totalRevenue = 0;
     appointmentsWithDoctor.forEach(a => {
       totalRevenue += (a.doctor?.consultationFee || 0);
     });
 
-    const recentAppointments = await prisma.appointment.findMany({
+    const recentAppointments = await ((req as any).prisma || prisma).appointment.findMany({
       take: 5,
       orderBy: { createdAt: 'desc' },
       include: { patient: true, doctor: true }
     });
 
-    const upcomingAppointments = await prisma.appointment.findMany({
+    const upcomingAppointments = await ((req as any).prisma || prisma).appointment.findMany({
       where: { appointmentDate: { gte: new Date() } },
       take: 5,
       orderBy: { appointmentDate: 'asc' },
       include: { patient: true, doctor: true }
     });
 
-    const doctorsList = await prisma.doctor.findMany({
+    const doctorsList = await ((req as any).prisma || prisma).doctor.findMany({
       take: 5,
       orderBy: { createdAt: 'desc' }
     });
 
     // Patient stats
-    const patients = await prisma.patient.findMany({ select: { gender: true, createdAt: true } });
+    const patients = await ((req as any).prisma || prisma).patient.findMany({ select: { gender: true, createdAt: true } });
     let male = 0, female = 0, other = 0;
     let newPatients = 0;
     const thirtyDaysAgo = new Date();
