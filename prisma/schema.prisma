@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+model User {
+  id           String      @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String      @unique
+  phone        String?
+  passwordHash String
+  role         Role        @default(Receptionist)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  status       UserStatus  @default(Active)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  reports      Report[]
+}
+
+model Patient {
+  id               String          @id @default(uuid())
+  patientId        String          @unique
+  firstName        String
+  lastName         String
+  dateOfBirth      DateTime
+  gender           String
+  phone            String?
+  email            String?
+  address          String?
+  bloodGroup       String?
+  emergencyContact String?
+  emergencyPhone   String?
+  status           PatientStatus   @default(Active)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  appointments     Appointment[]
+  medicalRecords   MedicalRecord[]
+  prescriptions    Prescription[]
+}
+
+model Doctor {
+  id              String          @id @default(uuid())
+  doctorId        String          @unique
+  firstName       String
+  lastName        String
+  specialty       String
+  departmentId    String
+  department      Department      @relation(fields: [departmentId], references: [id])
+  phone           String?
+  email           String?
+  experience      String?
+  availability    String?
+  consultationFee Float?
+  status          DoctorStatus    @default(Active)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  appointments    Appointment[]
+  medicalRecords  MedicalRecord[]
+  prescriptions   Prescription[]
+  headsDepartment Department?     @relation("DepartmentHead")
+}
+
+model Department {
+  id             String          @id @default(uuid())
+  name           String
+  type           String
+  description    String?
+  headDoctorId   String?         @unique
+  headDoctor     Doctor?         @relation("DepartmentHead", fields: [headDoctorId], references: [id])
+  phone          String?
+  location       String?
+  status         DeptStatus      @default(Active)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  users          User[]
+  doctors        Doctor[]
+  appointments   Appointment[]
+  medicalRecords MedicalRecord[]
+}
+
+model Appointment {
+  id              String            @id @default(uuid())
+  patientId       String
+  patient         Patient           @relation(fields: [patientId], references: [id])
+  doctorId        String
+  doctor          Doctor            @relation(fields: [doctorId], references: [id])
+  departmentId    String
+  department      Department        @relation(fields: [departmentId], references: [id])
+  appointmentDate DateTime
+  startTime       String
+  endTime         String
+  appointmentType String
+  status          AppointmentStatus @default(Pending)
+  notes           String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model MedicalRecord {
+  id            String     @id @default(uuid())
+  patientId     String
+  patient       Patient    @relation(fields: [patientId], references: [id])
+  doctorId      String
+  doctor        Doctor     @relation(fields: [doctorId], references: [id])
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id])
+  recordType    String
+  diagnosis     String?
+  symptoms      String?
+  clinicalNotes String?
+  vitals        Json?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Prescription {
+  id               String                 @id @default(uuid())
+  patientId        String
+  patient          Patient                @relation(fields: [patientId], references: [id])
+  doctorId         String
+  doctor           Doctor                 @relation(fields: [doctorId], references: [id])
+  diagnosis        String?
+  prescriptionDate DateTime
+  validUntil       DateTime?
+  status           PrescriptionStatus     @default(Active)
+  notes            String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  medicines        PrescriptionMedicine[]
+}
+
+model PrescriptionMedicine {
+  id             String       @id @default(uuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
+  medicineName   String
+  dosage         String
+  frequency      String
+  route          String?
+  duration       String?
+  instructions   String?
+}
+
+model Report {
+  id          String       @id @default(uuid())
+  name        String
+  type        String
+  dateRange   String
+  generatedBy String
+  user        User         @relation(fields: [generatedBy], references: [id])
+  status      ReportStatus @default(Completed)
+  createdAt   DateTime     @default(now())
+}
+
+enum Role {
+  Administrator
+  Doctor
+  Nurse
+  Receptionist
+  Accountant
+}
+
+enum UserStatus {
+  Active
+  Inactive
+}
+
+enum PatientStatus {
+  Active
+  Inactive
+}
+
+enum DoctorStatus {
+  Active
+  OnLeave
+}
+
+enum DeptStatus {
+  Active
+  Inactive
+}
+
+enum AppointmentStatus {
+  Confirmed
+  Pending
+  Completed
+  Cancelled
+}
+
+enum PrescriptionStatus {
+  Active
+  Completed
+  Cancelled
+}
+
+enum ReportStatus {
+  Pending
+  Completed
+  Failed
+}
