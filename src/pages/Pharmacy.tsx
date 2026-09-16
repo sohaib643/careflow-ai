@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Modal';
-import { api } from '../lib/api';
+import { fetchApi } from '../lib/api';
 import { 
   Search, 
   Plus, 
@@ -48,8 +48,8 @@ export function Pharmacy() {
 
   const fetchMedicines = async () => {
     try {
-      const res = await api.get('/medicines');
-      setMedicines(res.data);
+      const data = await fetchApi('/medicines');
+      setMedicines(data);
     } catch (error) {
       console.error('Failed to fetch medicines', error);
     } finally {
@@ -81,7 +81,7 @@ export function Pharmacy() {
     const notes = formData.get('notes') as string;
     
     try {
-      await api.post(`/medicines/${selectedMedicine.id}/inventory`, { type, quantity, notes });
+      await fetchApi(`/medicines/${selectedMedicine.id}/inventory`, { method: 'POST', body: JSON.stringify({ type, quantity, notes }) });
       await fetchMedicines();
       setIsTransactionModalOpen(false);
       setSelectedMedicine(null);
@@ -202,7 +202,7 @@ export function Pharmacy() {
                       <div className="text-xs text-gray-500">{medicine.genericName}</div>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant="secondary">{medicine.category}</Badge>
+                      <Badge variant="default">{medicine.category}</Badge>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center">
@@ -218,7 +218,7 @@ export function Pharmacy() {
                       ${medicine.sellingPrice.toFixed(2)}
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={medicine.status === 'Active' ? 'success' : 'neutral'}>
+                      <Badge variant={medicine.status === 'Active' ? 'success' : 'default'}>
                         {medicine.status}
                       </Badge>
                     </td>
@@ -285,14 +285,14 @@ export function Pharmacy() {
           e.preventDefault();
           const formData = new FormData(e.currentTarget);
           try {
-            await api.post('/medicines', {
+            await fetchApi('/medicines', { method: 'POST', body: JSON.stringify({
               name: formData.get('name'),
               genericName: formData.get('genericName'),
               category: formData.get('category'),
               stock: parseInt(formData.get('stock') as string),
               minStock: parseInt(formData.get('minStock') as string),
               sellingPrice: parseFloat(formData.get('sellingPrice') as string),
-              status: 'Active'
+              status: 'Active' })
             });
             fetchMedicines();
             setIsAddModalOpen(false);

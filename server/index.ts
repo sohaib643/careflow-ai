@@ -10,6 +10,14 @@ import pharmacyRoutes from './routes/pharmacy';
 import laboratoryRoutes from './routes/laboratory';
 import billingRoutes from './routes/billing';
 import aiRoutes from './routes/ai';
+import nursingRoutes from './routes/nursing';
+import emergencyRoutes from './routes/emergency';
+import supplierRoutes from './routes/suppliers';
+import radiologyRoutes from './routes/radiology';
+import expenseRoutes from './routes/expenses';
+import insuranceRoutes from './routes/insurance';
+import auditLogRoutes from './routes/auditLogs';
+
 import { withTenant } from './middleware/tenant';
 import { auditLogger } from './middleware/audit';
 import { prisma } from './db';
@@ -36,6 +44,15 @@ app.use('/api', pharmacyRoutes);
 app.use('/api', laboratoryRoutes);
 app.use('/api', billingRoutes);
 app.use('/api/ai', aiRoutes);
+// Phase 3,4,5,6,9 Modules
+app.use('/api/nursing', nursingRoutes);
+app.use('/api/emergency', emergencyRoutes);
+app.use('/api/suppliers', supplierRoutes);
+app.use('/api/radiology', radiologyRoutes);
+app.use('/api/expenses', expenseRoutes);
+app.use('/api/insurance', insuranceRoutes);
+app.use('/api/audit-logs', auditLogRoutes);
+
 
 // API Routes
 app.get('/api/health', (req, res) => {

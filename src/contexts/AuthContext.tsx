@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
     } else {
       setIsLoading(false);
-      if (location.pathname !== '/login') {
+      if (location.pathname !== '/login' && location.pathname !== '/') {
         navigate('/login');
       }
     }

@@ -3,35 +3,42 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
+  provider = "postgresql"
 }
 
 model Organization {
-  id           String       @id @default(uuid())
-  name         String
-  email        String?
-  phone        String?
-  address      String?
-  logo         String?
-  status       OrgStatus    @default(Active)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id        String    @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  logo      String?
+  status    OrgStatus @default(Active)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  users          User[]
-  patients       Patient[]
-  doctors        Doctor[]
-  departments    Department[]
-  appointments   Appointment[]
-  medicalRecords MedicalRecord[]
-  prescriptions  Prescription[]
-  reports        Report[]
-  medicines      Medicine[]
-  labOrders      LabOrder[]
-  invoices       Invoice[]
-  payments       Payment[]
-  auditLogs      AuditLog[]
-  notifications  Notification[]
-  subscriptions  Subscription[]
+  users             User[]
+  patients          Patient[]
+  doctors           Doctor[]
+  departments       Department[]
+  appointments      Appointment[]
+  medicalRecords    MedicalRecord[]
+  prescriptions     Prescription[]
+  reports           Report[]
+  medicines         Medicine[]
+  labOrders         LabOrder[]
+  invoices          Invoice[]
+  payments          Payment[]
+  auditLogs         AuditLog[]
+  notifications     Notification[]
+  subscriptions     Subscription[]
+  nursingNotes      NursingNote[]
+  emergencyCases    EmergencyCase[]
+  suppliers         Supplier[]
+  purchaseOrders    PurchaseOrder[]
+  radiologyOrders   RadiologyOrder[]
+  patientInsurances PatientInsurance[]
+  expenses          Expense[]
 }
 
 model User {
@@ -50,9 +57,11 @@ model User {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  reports        Report[]
-  auditLogs      AuditLog[]
-  notifications  Notification[]
+  reports       Report[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+  nursingNotes  NursingNote[]
+  expenses      Expense[]
 }
 
 model Patient {
@@ -74,11 +83,15 @@ model Patient {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  appointments     Appointment[]
-  medicalRecords   MedicalRecord[]
-  prescriptions    Prescription[]
-  labOrders        LabOrder[]
-  invoices         Invoice[]
+  appointments      Appointment[]
+  medicalRecords    MedicalRecord[]
+  prescriptions     Prescription[]
+  labOrders         LabOrder[]
+  invoices          Invoice[]
+  nursingNotes      NursingNote[]
+  emergencyCases    EmergencyCase[]
+  radiologyOrders   RadiologyOrder[]
+  patientInsurances PatientInsurance[]
 }
 
 model Doctor {
@@ -104,7 +117,9 @@ model Doctor {
   medicalRecords  MedicalRecord[]
   prescriptions   Prescription[]
   labOrders       LabOrder[]
-  headsDepartment Department?   @relation("DepartmentHead")
+  headsDepartment Department?      @relation("DepartmentHead")
+  emergencyCases  EmergencyCase[]
+  radiologyOrders RadiologyOrder[]
 }
 
 model Department {
@@ -169,22 +184,22 @@ model MedicalRecord {
 }
 
 model Prescription {
-  id               String                 @id @default(uuid())
+  id               String             @id @default(uuid())
   organizationId   String?
-  organization     Organization?          @relation(fields: [organizationId], references: [id])
+  organization     Organization?      @relation(fields: [organizationId], references: [id])
   patientId        String
-  patient          Patient                @relation(fields: [patientId], references: [id])
+  patient          Patient            @relation(fields: [patientId], references: [id])
   doctorId         String
-  doctor           Doctor                 @relation(fields: [doctorId], references: [id])
+  doctor           Doctor             @relation(fields: [doctorId], references: [id])
   diagnosis        String?
   prescriptionDate DateTime
   validUntil       DateTime?
-  status           PrescriptionStatus     @default(Active)
+  status           PrescriptionStatus @default(Active)
   notes            String?
-  createdAt        DateTime               @default(now())
-  updatedAt        DateTime               @updatedAt
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 
-  medicines        PrescriptionMedicine[]
+  medicines PrescriptionMedicine[]
 }
 
 model PrescriptionMedicine {
@@ -200,65 +215,66 @@ model PrescriptionMedicine {
 }
 
 model Medicine {
-  id             String        @id @default(uuid())
+  id             String         @id @default(uuid())
   organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
   name           String
   genericName    String?
   category       String
   manufacturer   String?
   batchNumber    String?
   expiryDate     DateTime?
-  stock          Int           @default(0)
-  minStock       Int           @default(10)
+  stock          Int            @default(0)
+  minStock       Int            @default(10)
   purchasePrice  Float?
   sellingPrice   Float
   status         MedicineStatus @default(Active)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   inventoryTransactions InventoryTransaction[]
+  purchaseOrderItems    PurchaseOrderItem[]
 }
 
 model InventoryTransaction {
-  id              String        @id @default(uuid())
-  medicineId      String
-  medicine        Medicine      @relation(fields: [medicineId], references: [id])
-  type            TransactionType
-  quantity        Int
-  notes           String?
-  createdAt       DateTime      @default(now())
+  id         String          @id @default(uuid())
+  medicineId String
+  medicine   Medicine        @relation(fields: [medicineId], references: [id])
+  type       TransactionType
+  quantity   Int
+  notes      String?
+  createdAt  DateTime        @default(now())
 }
 
 model LabOrder {
-  id             String        @id @default(uuid())
+  id             String         @id @default(uuid())
   organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
   patientId      String
-  patient        Patient       @relation(fields: [patientId], references: [id])
+  patient        Patient        @relation(fields: [patientId], references: [id])
   doctorId       String
-  doctor         Doctor        @relation(fields: [doctorId], references: [id])
-  orderDate      DateTime      @default(now())
+  doctor         Doctor         @relation(fields: [doctorId], references: [id])
+  orderDate      DateTime       @default(now())
   status         LabOrderStatus @default(Pending)
   notes          String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
-  results        LabResult[]
+  results LabResult[]
 }
 
 model LabResult {
-  id             String        @id @default(uuid())
+  id             String          @id @default(uuid())
   labOrderId     String
-  labOrder       LabOrder      @relation(fields: [labOrderId], references: [id])
+  labOrder       LabOrder        @relation(fields: [labOrderId], references: [id])
   testName       String
   resultValue    String
   referenceRange String?
   unit           String?
   status         LabResultStatus @default(Completed)
   notes          String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 }
 
 model Invoice {
@@ -279,16 +295,16 @@ model Invoice {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  items          InvoiceItem[]
-  payments       Payment[]
+  items    InvoiceItem[]
+  payments Payment[]
 }
 
 model InvoiceItem {
-  id          String    @id @default(uuid())
+  id          String  @id @default(uuid())
   invoiceId   String
-  invoice     Invoice   @relation(fields: [invoiceId], references: [id])
+  invoice     Invoice @relation(fields: [invoiceId], references: [id])
   description String
-  quantity    Int       @default(1)
+  quantity    Int     @default(1)
   unitPrice   Float
   total       Float
 }
@@ -348,19 +364,23 @@ model Notification {
 }
 
 model Subscription {
-  id             String        @id @default(uuid())
+  id             String       @id @default(uuid())
   organizationId String
-  organization   Organization  @relation(fields: [organizationId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
   plan           String
-  status         SubStatus     @default(Active)
-  startDate      DateTime      @default(now())
+  status         SubStatus    @default(Active)
+  startDate      DateTime     @default(now())
   endDate        DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 }
 
 enum Role {
   Administrator
+  HospitalAdmin
+  Radiologist
+  HR
+  Patient
   Doctor
   Nurse
   Receptionist
@@ -470,4 +490,184 @@ enum SubStatus {
   Trial
   Expired
   Cancelled
+}
+
+model NursingNote {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  nurseId        String
+  nurse          User          @relation(fields: [nurseId], references: [id])
+  noteType       String
+  content        String
+  vitals         Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model EmergencyCase {
+  id             String          @id @default(uuid())
+  organizationId String?
+  organization   Organization?   @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id])
+  doctorId       String?
+  doctor         Doctor?         @relation(fields: [doctorId], references: [id])
+  triagePriority TriagePriority
+  chiefComplaint String
+  status         EmergencyStatus @default(Active)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model Supplier {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  name           String
+  contactPerson  String?
+  email          String?
+  phone          String?
+  address        String?
+  status         String        @default("Active")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id             String              @id @default(uuid())
+  organizationId String?
+  organization   Organization?       @relation(fields: [organizationId], references: [id])
+  supplierId     String
+  supplier       Supplier            @relation(fields: [supplierId], references: [id])
+  orderDate      DateTime            @default(now())
+  expectedDate   DateTime?
+  status         PurchaseOrderStatus @default(Draft)
+  totalAmount    Float               @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  items PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(uuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  medicineId      String
+  medicine        Medicine      @relation(fields: [medicineId], references: [id])
+  quantity        Int
+  unitCost        Float
+  totalCost       Float
+}
+
+model RadiologyOrder {
+  id             String            @id @default(uuid())
+  organizationId String?
+  organization   Organization?     @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient           @relation(fields: [patientId], references: [id])
+  doctorId       String
+  doctor         Doctor            @relation(fields: [doctorId], references: [id])
+  orderDate      DateTime          @default(now())
+  modality       RadiologyModality
+  bodyPart       String
+  status         RadiologyStatus   @default(Pending)
+  notes          String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  results RadiologyResult[]
+}
+
+model RadiologyResult {
+  id               String          @id @default(uuid())
+  radiologyOrderId String
+  radiologyOrder   RadiologyOrder  @relation(fields: [radiologyOrderId], references: [id])
+  report           String
+  findings         String?
+  attachments      Json?
+  status           RadiologyStatus @default(Reported)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model PatientInsurance {
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  provider       String
+  policyNumber   String
+  coverageLimit  Float?
+  expiryDate     DateTime?
+  status         String        @default("Active")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Expense {
+  id             String          @id @default(uuid())
+  organizationId String?
+  organization   Organization?   @relation(fields: [organizationId], references: [id])
+  amount         Float
+  date           DateTime        @default(now())
+  category       ExpenseCategory
+  description    String?
+  recordedById   String
+  recordedBy     User            @relation(fields: [recordedById], references: [id])
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+enum TriagePriority {
+  Critical
+  High
+  Medium
+  Low
+}
+
+enum EmergencyStatus {
+  Active
+  Stabilized
+  Discharged
+  Admitted
+}
+
+enum PurchaseOrderStatus {
+  Draft
+  Ordered
+  Received
+  Cancelled
+}
+
+enum RadiologyStatus {
+  Pending
+  Scheduled
+  Performed
+  Reported
+  Cancelled
+}
+
+enum RadiologyModality {
+  XRay
+  MRI
+  CT
+  Ultrasound
+  Other
+}
+
+enum ExpenseCategory {
+  Salary
+  Supplies
+  Utilities
+  Pharmacy
+  Laboratory
+  Maintenance
+  Other
 }

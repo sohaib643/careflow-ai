@@ -29,9 +29,11 @@ const navGroups = [
     label: 'Clinical',
     items: [
       { name: 'Patients', path: '/dashboard/patients', icon: Users, roles: ['SuperAdmin', 'Administrator', 'Doctor', 'Nurse', 'Receptionist'] },
+      { name: 'Emergency ER', path: '/dashboard/emergency', icon: Activity, roles: ['SuperAdmin', 'Administrator', 'Doctor', 'Nurse', 'Receptionist'] },
       { name: 'Appointments', path: '/dashboard/appointments', icon: CalendarDays, roles: ['SuperAdmin', 'Administrator', 'Doctor', 'Receptionist'] },
       { name: 'Medical Records', path: '/dashboard/medical-records', icon: FileText, roles: ['SuperAdmin', 'Administrator', 'Doctor', 'Nurse'] },
       { name: 'Prescriptions', path: '/dashboard/prescriptions', icon: Pill, roles: ['SuperAdmin', 'Administrator', 'Doctor', 'Pharmacist'] },
+      { name: 'Nursing', path: '/dashboard/nursing', icon: FileText, roles: ['SuperAdmin', 'Administrator', 'Nurse'] },
     ]
   },
   {
@@ -39,7 +41,11 @@ const navGroups = [
     items: [
       { name: 'Pharmacy', path: '/dashboard/pharmacy', icon: BriefcaseMedical, roles: ['SuperAdmin', 'Administrator', 'Pharmacist'] },
       { name: 'Laboratory', path: '/dashboard/laboratory', icon: TestTubes, roles: ['SuperAdmin', 'Administrator', 'Doctor', 'LabTechnician'] },
+      { name: 'Radiology', path: '/dashboard/radiology', icon: Activity, roles: ['SuperAdmin', 'Administrator', 'Doctor', 'Radiologist'] },
       { name: 'Billing', path: '/dashboard/billing', icon: CreditCard, roles: ['SuperAdmin', 'Administrator', 'Accountant', 'Receptionist'] },
+      { name: 'Insurance', path: '/dashboard/insurance', icon: FileText, roles: ['SuperAdmin', 'Administrator', 'Accountant', 'Receptionist'] },
+      { name: 'Expenses', path: '/dashboard/expenses', icon: CreditCard, roles: ['SuperAdmin', 'Administrator', 'Accountant'] },
+      { name: 'Suppliers', path: '/dashboard/suppliers', icon: Building2, roles: ['SuperAdmin', 'Administrator', 'Pharmacist', 'Accountant'] },
     ]
   },
   {
@@ -47,8 +53,10 @@ const navGroups = [
     items: [
       { name: 'Doctors', path: '/dashboard/doctors', icon: UserRound, roles: ['SuperAdmin', 'Administrator', 'Receptionist'] },
       { name: 'Departments', path: '/dashboard/departments', icon: Building2, roles: ['SuperAdmin', 'Administrator'] },
+      { name: 'Users & Staff', path: '/dashboard/users', icon: Users, roles: ['SuperAdmin', 'Administrator', 'HR'] },
       { name: 'Reports', path: '/dashboard/reports', icon: BarChart3, roles: ['SuperAdmin', 'Administrator', 'Accountant'] },
       { name: 'Analytics', path: '/dashboard/analytics', icon: Activity, roles: ['SuperAdmin', 'Administrator'] },
+      { name: 'Audit Logs', path: '/dashboard/audit-logs', icon: FileText, roles: ['SuperAdmin', 'Administrator'] },
       { name: 'Settings', path: '/dashboard/settings', icon: Settings, roles: ['SuperAdmin', 'Administrator'] },
     ]
   }
